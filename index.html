@@ -30,7 +30,6 @@
     }
     .wrap { max-width: 490px; margin: 0 auto; }
     .ornament-frame {
-      position: relative;
       border: 1.5px solid rgba(212, 175, 55, 0.55);
       border-radius: 24px;
       padding: 20px 16px;
@@ -78,9 +77,6 @@
       font-size: 14px;
       font-weight: 700;
       margin: 16px 0 8px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
     }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -92,7 +88,6 @@
       padding: 12px 10px;
       cursor: pointer;
       text-align: center;
-      transition: 0.15s ease;
       font-weight: 600;
     }
     .choice small { display: block; color: var(--muted); font-weight: 400; margin-top: 2px; }
@@ -130,13 +125,21 @@
       border: 1px solid rgba(212,175,55,0.45);
       padding: 11px;
       cursor: pointer;
-      margin-top: 12px;
+      margin-top: 10px;
       font-weight: 700;
     }
     .msg { margin-top: 10px; font-size: 13px; min-height: 20px; }
     .ok { color: var(--ok); }
     .err { color: var(--danger); }
-    .list { margin-top: 14px; display: grid; gap: 8px; }
+    .box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(212,175,55,0.35);
+      background: rgba(212,175,55,0.05);
+      display: none;
+    }
+    .box.open { display: block; }
     .item {
       background: var(--card-2);
       border: 1px solid rgba(212,175,55,0.22);
@@ -147,8 +150,9 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
+      margin-bottom: 8px;
     }
-    .cancel-btn {
+    .del-btn {
       background: rgba(248,113,113,0.14);
       color: var(--danger);
       border: 1px solid rgba(248,113,113,0.45);
@@ -156,17 +160,7 @@
       padding: 6px 10px;
       cursor: pointer;
       font-size: 12px;
-      white-space: nowrap;
     }
-    .admin-box {
-      margin-top: 14px;
-      padding: 14px;
-      border-radius: 16px;
-      border: 1px dashed rgba(212,175,55,0.55);
-      background: rgba(212,175,55,0.05);
-      display: none;
-    }
-    .admin-box.open { display: block; }
     .tag {
       display: inline-flex;
       align-items: center;
@@ -238,24 +232,29 @@
         <div class="msg" id="msg"></div>
       </form>
 
-      <div class="sec-title">📋 الحجوزات المسجلة</div>
-      <div class="list" id="bookingsList"></div>
+      <button type="button" class="secondary" id="cancelToggle">إلغاء حجزي (قبل ساعتين)</button>
+      <div class="box" id="cancelBox">
+        <input id="cancelPhone" type="tel" placeholder="رقم الهاتف المستخدم بالحجز" />
+        <input id="cancelDate" type="date" />
+        <button type="button" class="primary" id="cancelSubmit">تأكيد الإلغاء</button>
+      </div>
 
-      <button type="button" class="secondary" id="adminToggle">🔐 لوحة الأدمن (إغلاق يوم محدد)</button>
-      <div class="admin-box" id="adminBox">
+      <button type="button" class="secondary" id="adminToggle">🔐 دخول الأدمن (الحجوزات والعطل)</button>
+      <div class="box" id="adminBox">
         <div class="sec-title" style="margin-top:0">إغلاق يوم محدد كعطلة</div>
         <input id="closedDateInput" type="date" />
         <button type="button" class="primary" id="addClosedBtn">إضافة اليوم إلى العطل</button>
         <div id="closedDatesList" style="margin-top:8px;"></div>
+
+        <div class="sec-title">📋 الحجوزات (للأدمن فقط)</div>
+        <div id="adminBookingsList"></div>
       </div>
     </div>
   </div>
 
   <script>
-    const ADMIN_PIN = "1234"; // غيّر رمز الأدمن قبل النشر الفعلي
-    let barber = "نبال";
-    let service = "شعر";
-    let slot = "10:00";
+    const ADMIN_PIN = "1234"; // غيّر رمز الأدمن قبل الاستخدام الفعلي
+    let barber = "نبال", service = "شعر", slot = "10:00", adminUnlocked = false;
 
     function bindGroup(id, setter) {
       document.querySelectorAll(`#${id} .choice`).forEach(btn => {
@@ -291,8 +290,7 @@
       const [y, m, d] = booking.date.split("-").map(Number);
       const [hh, mm] = booking.slot.split(":").map(Number);
       const appointmentTime = new Date(y, m - 1, d, hh, mm).getTime();
-      const twoHoursMs = 2 * 60 * 60 * 1000;
-      return (appointmentTime - Date.now()) >= twoHoursMs;
+      return (appointmentTime - Date.now()) >= 2 * 60 * 60 * 1000;
     }
 
     function renderClosedDates() {
@@ -308,37 +306,29 @@
       renderClosedDates();
     };
 
-    window.cancelBooking = function(id) {
-      const bookings = getBookings();
-      const target = bookings.find(b => b.id === id);
-      if (!target) return;
-      if (!canCancel(target)) {
-        showMsg("عذراً، لا يمكن الإلغاء لأنه بقي أقل من ساعتين على الموعد.", true);
-        return;
-      }
-      setBookings(bookings.filter(b => b.id !== id));
-      showMsg("تم إلغاء الموعد بنجاح.");
-      renderBookings();
-    };
-
-    function renderBookings() {
-      const list = document.getElementById("bookingsList");
+    function renderAdminBookings() {
+      const wrap = document.getElementById("adminBookingsList");
       const bookings = getBookings();
       if (!bookings.length) {
-        list.innerHTML = '<div class="sub">لا توجد حجوزات حالياً.</div>';
+        wrap.innerHTML = '<div class="sub">لا توجد حجوزات حالياً.</div>';
         return;
       }
-      list.innerHTML = bookings.map(b => {
-        const allowed = canCancel(b);
-        return `<div class="item">
+      wrap.innerHTML = bookings.map(b => `
+        <div class="item">
           <div>
             <strong>${b.name}</strong> — ${b.service} مع <strong>${b.barber}</strong><br>
             <span class="sub">${b.date} • ${b.slot} • ${b.phone}</span>
           </div>
-          <button class="cancel-btn" onclick="cancelBooking('${b.id}')">${allowed ? "إلغاء" : "مغلق (<2س)"}</button>
-        </div>`;
-      }).join("");
+          <button class="del-btn" onclick="deleteBooking('${b.id}')">حذف</button>
+        </div>
+      `).join("");
     }
+
+    window.deleteBooking = function(id) {
+      setBookings(getBookings().filter(b => b.id !== id));
+      renderAdminBookings();
+      showMsg("تم حذف الحجز من لوحة الأدمن.");
+    };
 
     document.getElementById("bookingForm").addEventListener("submit", e => {
       e.preventDefault();
@@ -348,25 +338,41 @@
       if (getClosedDates().includes(dateVal)) return showMsg("عذراً، الصالون مغلق في هذا اليوم بقرار الإدارة.", true);
 
       const bookings = getBookings();
-      const conflict = bookings.some(b => b.barber === barber && b.date === dateVal && b.slot === slot);
-      if (conflict) return showMsg(`الموعد ${slot} محجوز مسبقاً مع ${barber}.`, true);
+      if (bookings.some(b => b.barber === barber && b.date === dateVal && b.slot === slot)) {
+        return showMsg(`الموعد ${slot} محجوز مسبقاً مع ${barber}.`, true);
+      }
 
       bookings.push({
         id: String(Date.now()),
-        barber,
-        service,
-        date: dateVal,
-        slot,
+        barber, service, date: dateVal, slot,
         name: document.getElementById("name").value.trim(),
         phone: document.getElementById("phone").value.trim()
       });
       setBookings(bookings);
       showMsg(`تم تأكيد حجزك مع ${barber} (${service}) يوم ${dateVal} الساعة ${slot}.`);
       e.target.reset();
-      renderBookings();
+      if (adminUnlocked) renderAdminBookings();
     });
 
-    let adminUnlocked = false;
+    document.getElementById("cancelToggle").addEventListener("click", () => {
+      document.getElementById("cancelBox").classList.toggle("open");
+    });
+
+    document.getElementById("cancelSubmit").addEventListener("click", () => {
+      const phone = document.getElementById("cancelPhone").value.trim();
+      const date = document.getElementById("cancelDate").value;
+      const bookings = getBookings();
+      const idx = bookings.findIndex(b => b.phone === phone && b.date === date);
+      if (idx === -1) return showMsg("لم يتم العثور على حجز مطابق.", true);
+      if (!canCancel(bookings[idx])) {
+        return showMsg("لا يمكن الإلغاء لأنه بقي أقل من ساعتين على الموعد.", true);
+      }
+      bookings.splice(idx, 1);
+      setBookings(bookings);
+      showMsg("تم إلغاء حجزك بنجاح.");
+      if (adminUnlocked) renderAdminBookings();
+    });
+
     document.getElementById("adminToggle").addEventListener("click", () => {
       const box = document.getElementById("adminBox");
       if (!adminUnlocked) {
@@ -376,6 +382,7 @@
       }
       box.classList.toggle("open");
       renderClosedDates();
+      renderAdminBookings();
     });
 
     document.getElementById("addClosedBtn").addEventListener("click", () => {
@@ -389,8 +396,6 @@
       renderClosedDates();
       showMsg(`تم إغلاق يوم ${d} كعطلة.`);
     });
-
-    renderBookings();
   </script>
 </body>
 </html>
