@@ -3,46 +3,394 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>NEB BARBER</title>
+  <title>NEB BARBER — حجز المواعيد</title>
   <style>
-    body { font-family: system-ui, sans-serif; background:#111; color:#fff; margin:0; padding:20px; }
-    .card { max-width:440px; margin:auto; background:#1c1c1c; padding:20px; border-radius:14px; }
-    input, select, button { width:100%; padding:12px; margin:8px 0; border-radius:8px; border:0; font-size:16px; }
-    button { background:#e0a82e; color:#111; font-weight:700; cursor:pointer; }
-    .msg { margin-top:12px; color:#7ef29d; }
+    :root {
+      --bg: #070708;
+      --card: #12110e;
+      --card-2: #1b1812;
+      --gold: #d4af37;
+      --gold-bright: #f4d06f;
+      --gold-soft: rgba(212, 175, 55, 0.14);
+      --text: #f7f4eb;
+      --muted: #b7ad93;
+      --danger: #f87171;
+      --ok: #4ade80;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at top, rgba(212, 175, 55, 0.18), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px 12px 50px;
+    }
+    .wrap { max-width: 490px; margin: 0 auto; }
+    .ornament-frame {
+      position: relative;
+      border: 1.5px solid rgba(212, 175, 55, 0.55);
+      border-radius: 24px;
+      padding: 20px 16px;
+      background: linear-gradient(180deg, rgba(25,21,13,0.96), rgba(11,10,8,0.98));
+      box-shadow: 0 0 0 1px rgba(212,175,55,0.16) inset, 0 22px 50px rgba(0,0,0,0.65);
+    }
+    .hero { text-align: center; margin-bottom: 18px; }
+    .scissors-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(212,175,55,0.5);
+      background: var(--gold-soft);
+      color: var(--gold-bright);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    h1 {
+      margin: 10px 0 4px;
+      font-size: 32px;
+      letter-spacing: 2px;
+      color: var(--gold-bright);
+      text-shadow: 0 2px 18px rgba(212,175,55,0.28);
+    }
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--gold);
+      margin: 8px auto 6px;
+      max-width: 240px;
+      font-size: 13px;
+    }
+    .divider::before, .divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    }
+    .sub { margin: 0; color: var(--muted); font-size: 13px; }
+    .sec-title {
+      color: var(--gold-bright);
+      font-size: 14px;
+      font-weight: 700;
+      margin: 16px 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .choice {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid rgba(212,175,55,0.25);
+      border-radius: 14px;
+      padding: 12px 10px;
+      cursor: pointer;
+      text-align: center;
+      transition: 0.15s ease;
+      font-weight: 600;
+    }
+    .choice small { display: block; color: var(--muted); font-weight: 400; margin-top: 2px; }
+    .choice.active {
+      background: linear-gradient(135deg, var(--gold), var(--gold-bright));
+      color: #120f07;
+      border-color: var(--gold-bright);
+      font-weight: 800;
+    }
+    .choice.active small { color: #2b2106; }
+    input, button.primary, button.secondary {
+      width: 100%;
+      border-radius: 12px;
+      font-size: 15px;
+    }
+    input {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid rgba(212,175,55,0.3);
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    button.primary {
+      border: 0;
+      padding: 14px;
+      background: linear-gradient(135deg, var(--gold), var(--gold-bright));
+      color: #120f07;
+      font-weight: 900;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    button.secondary {
+      background: transparent;
+      color: var(--gold-bright);
+      border: 1px solid rgba(212,175,55,0.45);
+      padding: 11px;
+      cursor: pointer;
+      margin-top: 12px;
+      font-weight: 700;
+    }
+    .msg { margin-top: 10px; font-size: 13px; min-height: 20px; }
+    .ok { color: var(--ok); }
+    .err { color: var(--danger); }
+    .list { margin-top: 14px; display: grid; gap: 8px; }
+    .item {
+      background: var(--card-2);
+      border: 1px solid rgba(212,175,55,0.22);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .cancel-btn {
+      background: rgba(248,113,113,0.14);
+      color: var(--danger);
+      border: 1px solid rgba(248,113,113,0.45);
+      border-radius: 8px;
+      padding: 6px 10px;
+      cursor: pointer;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .admin-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 16px;
+      border: 1px dashed rgba(212,175,55,0.55);
+      background: rgba(212,175,55,0.05);
+      display: none;
+    }
+    .admin-box.open { display: block; }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card-2);
+      border: 1px solid rgba(212,175,55,0.35);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      margin: 4px 4px 0 0;
+    }
+    .tag button {
+      background: none;
+      border: 0;
+      color: var(--danger);
+      cursor: pointer;
+      font-weight: 700;
+    }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h2>NEB BARBER</h2>
-    <form id="bookingForm">
-      <input id="name" placeholder="الاسم الكامل" required />
-      <input id="phone" placeholder="رقم الهاتف" required />
-      <select id="service">
-        <option>حلاقة شعر (30 دقيقة)</option>
-        <option>تحديد لحية (15 دقيقة)</option>
-        <option>بكج كامل (45 دقيقة)</option>
-      </select>
-      <input id="time" type="datetime-local" required />
-      <button type="submit">تأكيد الحجز</button>
-    </form>
-    <div class="msg" id="msg"></div>
+  <div class="wrap">
+    <div class="ornament-frame">
+      <div class="hero">
+        <div class="scissors-badge">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/>
+            <line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/>
+            <line x1="8.12" y1="8.12" x2="12" y2="12"/>
+          </svg>
+          ROYAL BARBERSHOP
+        </div>
+        <h1>NEB BARBER</h1>
+        <div class="divider">✦ ✂ ✦</div>
+        <p class="sub">الإثنين عطلة أسبوعية • الإلغاء متاح قبل ساعتين على الأقل</p>
+      </div>
+
+      <form id="bookingForm">
+        <div class="sec-title">✂ اختر الحلاق</div>
+        <div class="grid-2" id="barbers">
+          <button type="button" class="choice active" data-val="نبال">نبال<small>حلاق رئيسي</small></button>
+          <button type="button" class="choice" data-val="يوسف">يوسف<small>حلاق رئيسي</small></button>
+        </div>
+
+        <div class="sec-title">✦ اختر الخدمة</div>
+        <div class="grid-2" id="services">
+          <button type="button" class="choice active" data-val="شعر">شعر<small>قص وتصفيف</small></button>
+          <button type="button" class="choice" data-val="دقن">دقن<small>تحديد وتهذيب</small></button>
+          <button type="button" class="choice" data-val="تنظيف بشرة">تنظيف بشرة<small>عناية بالوجه</small></button>
+          <button type="button" class="choice" data-val="بكج كامل">بكج كامل<small>شعر + دقن + بشرة</small></button>
+        </div>
+
+        <div class="sec-title">📅 اليوم والوقت</div>
+        <input id="dateInput" type="date" required />
+        <div class="slots" id="slots">
+          <button type="button" class="choice active" data-val="10:00">10:00</button>
+          <button type="button" class="choice" data-val="11:00">11:00</button>
+          <button type="button" class="choice" data-val="12:00">12:00</button>
+          <button type="button" class="choice" data-val="14:00">14:00</button>
+          <button type="button" class="choice" data-val="16:00">16:00</button>
+          <button type="button" class="choice" data-val="18:00">18:00</button>
+        </div>
+
+        <div class="sec-title">👤 بيانات الزبون</div>
+        <input id="name" placeholder="الاسم الكامل" required />
+        <input id="phone" type="tel" placeholder="رقم الهاتف" required />
+
+        <button type="submit" class="primary">تأكيد الحجز</button>
+        <div class="msg" id="msg"></div>
+      </form>
+
+      <div class="sec-title">📋 الحجوزات المسجلة</div>
+      <div class="list" id="bookingsList"></div>
+
+      <button type="button" class="secondary" id="adminToggle">🔐 لوحة الأدمن (إغلاق يوم محدد)</button>
+      <div class="admin-box" id="adminBox">
+        <div class="sec-title" style="margin-top:0">إغلاق يوم محدد كعطلة</div>
+        <input id="closedDateInput" type="date" />
+        <button type="button" class="primary" id="addClosedBtn">إضافة اليوم إلى العطل</button>
+        <div id="closedDatesList" style="margin-top:8px;"></div>
+      </div>
+    </div>
   </div>
+
   <script>
-    const form = document.getElementById('bookingForm');
-    const msg = document.getElementById('msg');
-    form.addEventListener('submit', (e) => {
+    const ADMIN_PIN = "1234"; // غيّر رمز الأدمن قبل النشر الفعلي
+    let barber = "نبال";
+    let service = "شعر";
+    let slot = "10:00";
+
+    function bindGroup(id, setter) {
+      document.querySelectorAll(`#${id} .choice`).forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(`#${id} .choice`).forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          setter(btn.dataset.val);
+        });
+      });
+    }
+    bindGroup("barbers", v => barber = v);
+    bindGroup("services", v => service = v);
+    bindGroup("slots", v => slot = v);
+
+    const getClosedDates = () => JSON.parse(localStorage.getItem("neb_closed_dates") || "[]");
+    const setClosedDates = arr => localStorage.setItem("neb_closed_dates", JSON.stringify(arr));
+    const getBookings = () => JSON.parse(localStorage.getItem("neb_bookings") || "[]");
+    const setBookings = arr => localStorage.setItem("neb_bookings", JSON.stringify(arr));
+
+    function isMonday(dateStr) {
+      if (!dateStr) return false;
+      const [y, m, d] = dateStr.split("-").map(Number);
+      return new Date(y, m - 1, d).getDay() === 1;
+    }
+
+    function showMsg(text, isErr = false) {
+      const el = document.getElementById("msg");
+      el.textContent = text;
+      el.className = "msg " + (isErr ? "err" : "ok");
+    }
+
+    function canCancel(booking) {
+      const [y, m, d] = booking.date.split("-").map(Number);
+      const [hh, mm] = booking.slot.split(":").map(Number);
+      const appointmentTime = new Date(y, m - 1, d, hh, mm).getTime();
+      const twoHoursMs = 2 * 60 * 60 * 1000;
+      return (appointmentTime - Date.now()) >= twoHoursMs;
+    }
+
+    function renderClosedDates() {
+      const wrap = document.getElementById("closedDatesList");
+      const dates = getClosedDates();
+      wrap.innerHTML = dates.length
+        ? dates.map(d => `<span class="tag">${d} <button onclick="removeClosed('${d}')">×</button></span>`).join("")
+        : '<div class="sub">لا توجد أيام مغلقة إضافية.</div>';
+    }
+
+    window.removeClosed = function(dateStr) {
+      setClosedDates(getClosedDates().filter(d => d !== dateStr));
+      renderClosedDates();
+    };
+
+    window.cancelBooking = function(id) {
+      const bookings = getBookings();
+      const target = bookings.find(b => b.id === id);
+      if (!target) return;
+      if (!canCancel(target)) {
+        showMsg("عذراً، لا يمكن الإلغاء لأنه بقي أقل من ساعتين على الموعد.", true);
+        return;
+      }
+      setBookings(bookings.filter(b => b.id !== id));
+      showMsg("تم إلغاء الموعد بنجاح.");
+      renderBookings();
+    };
+
+    function renderBookings() {
+      const list = document.getElementById("bookingsList");
+      const bookings = getBookings();
+      if (!bookings.length) {
+        list.innerHTML = '<div class="sub">لا توجد حجوزات حالياً.</div>';
+        return;
+      }
+      list.innerHTML = bookings.map(b => {
+        const allowed = canCancel(b);
+        return `<div class="item">
+          <div>
+            <strong>${b.name}</strong> — ${b.service} مع <strong>${b.barber}</strong><br>
+            <span class="sub">${b.date} • ${b.slot} • ${b.phone}</span>
+          </div>
+          <button class="cancel-btn" onclick="cancelBooking('${b.id}')">${allowed ? "إلغاء" : "مغلق (<2س)"}</button>
+        </div>`;
+      }).join("");
+    }
+
+    document.getElementById("bookingForm").addEventListener("submit", e => {
       e.preventDefault();
-      const data = {
-        name: name.value, phone: phone.value,
-        service: service.value, time: time.value
-      };
-      const list = JSON.parse(localStorage.getItem('neb_bookings') || '[]');
-      list.push(data);
-      localStorage.setItem('neb_bookings', JSON.stringify(list));
-      msg.textContent = 'تم تسجيل الموعد محلياً بنجاح.';
-      form.reset();
+      const dateVal = document.getElementById("dateInput").value;
+      if (!dateVal) return showMsg("اختر تاريخ الموعد.", true);
+      if (isMonday(dateVal)) return showMsg("عذراً، يوم الاثنين عطلة رسمية في الصالون.", true);
+      if (getClosedDates().includes(dateVal)) return showMsg("عذراً، الصالون مغلق في هذا اليوم بقرار الإدارة.", true);
+
+      const bookings = getBookings();
+      const conflict = bookings.some(b => b.barber === barber && b.date === dateVal && b.slot === slot);
+      if (conflict) return showMsg(`الموعد ${slot} محجوز مسبقاً مع ${barber}.`, true);
+
+      bookings.push({
+        id: String(Date.now()),
+        barber,
+        service,
+        date: dateVal,
+        slot,
+        name: document.getElementById("name").value.trim(),
+        phone: document.getElementById("phone").value.trim()
+      });
+      setBookings(bookings);
+      showMsg(`تم تأكيد حجزك مع ${barber} (${service}) يوم ${dateVal} الساعة ${slot}.`);
+      e.target.reset();
+      renderBookings();
     });
+
+    let adminUnlocked = false;
+    document.getElementById("adminToggle").addEventListener("click", () => {
+      const box = document.getElementById("adminBox");
+      if (!adminUnlocked) {
+        const pin = prompt("أدخل رمز الأدمن:");
+        if (pin !== ADMIN_PIN) return showMsg("رمز الأدمن غير صحيح.", true);
+        adminUnlocked = true;
+      }
+      box.classList.toggle("open");
+      renderClosedDates();
+    });
+
+    document.getElementById("addClosedBtn").addEventListener("click", () => {
+      const d = document.getElementById("closedDateInput").value;
+      if (!d) return;
+      const dates = getClosedDates();
+      if (!dates.includes(d)) {
+        dates.push(d);
+        setClosedDates(dates);
+      }
+      renderClosedDates();
+      showMsg(`تم إغلاق يوم ${d} كعطلة.`);
+    });
+
+    renderBookings();
   </script>
 </body>
 </html>
